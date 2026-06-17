@@ -1,0 +1,28 @@
+# Omero credentials. Script assumes that user knows the group and dataset to which images will be imported.
+omero:
+  host: localhost
+  port: 4064
+  username: omero_username
+  password: "add_your_password_here"
+  secure: true
+  group_id: 0
+  group_name: testgroup
+  dataset_id: 100
+
+# path to images to import and annotate with geolocation metadata
+images:
+  folder: ./photos
+
+# default values for geolocation MapAnnotation content.
+# We use a dedicated namespace.
+# optional value: geo_map_base_url is used to construct links to the optional web page that displays geolocated images on a map.
+# for example  	http://localhost:8000/<image_id> to link to the image on the map page.
+annotations:
+  namespace: openmicroscopy.org/omero/client/mapAnnotation/geolocation
+  # geo_map_base_url: http://localhost:8000 
+
+# For the optional web page that displays the geolocated images on a map,
+# we need to know where to find the OMERO server and how to link to the images.
+pages:
+  output_dir: ./geo_map
+  omero_web_base_url: http://localhost:4080  
