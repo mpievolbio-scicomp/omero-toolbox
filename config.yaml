@@ -13,6 +13,13 @@ omero:
 images:
   folder: ./photos
 
+# path to GPS log file. The log file is used to match the image timestamps to GPS coordinates.
+# max_time_difference_seconds is the maximum time difference between the image timestamp and the GPS timestamp.
+# If the difference is larger than this value, no GPS annotation will be created for that image.  
+gps_log:
+  path: "/path/to/your/logfile.LOG"
+  max_time_difference_seconds: 45   
+
 # default values for geolocation MapAnnotation content.
 # We use a dedicated namespace.
 # optional value: geo_map_base_url is used to construct links to the optional web page that displays geolocated images on a map.
