@@ -48,7 +48,7 @@ OUTPUT_DIR = Path(PAGES["output_dir"])
 # This is not required for creating the local HTML files. It is only used for
 # printing the browser URL of each generated page, and by the upload script when
 # adding the optional "geo_omero" key to the image MapAnnotation.
-GEO_MAP_BASE_URL = ANNOTATIONS.get("geo_map_base_url", "").rstrip("/")
+GEO_MAP_BASE_URL = PAGES.get("geo_map_base_url", "").rstrip("/")
 
 
 def get_geolocation_values(image):

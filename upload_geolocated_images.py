@@ -251,7 +251,8 @@ def add_annotation(conn, image_id, image_path, gps):
     # It is only added when annotations.geo_map_base_url exists in config.yaml
     # and has a non-empty value. This allows the script to be used even when no
     # local/custom geolocation web page is available.
-    geo_map_base_url = ANNOTATIONS.get("geo_map_base_url", "").strip()
+    PAGES = CONFIG.get("pages", {})
+    geo_map_base_url = PAGES.get("geo_map_base_url", "").strip()
     geo_omero_url = ""
 
     if geo_map_base_url:

@@ -46,11 +46,7 @@ exiftool -ver
 
 ## Configuration
 
-The scripts share a common configuration file:
-
-```
-config.yaml
-```
+The scripts share a common configuration file, `config.yaml`.
 
 Typical configuration includes:
 
@@ -65,10 +61,154 @@ Typical configuration includes:
 
 ## Usage
 
+## upload_geolocated_images.py
+
+`upload_geolocated_images.py` imports images into OMERO and immediately adds geolocation MapAnnotations extracted from the image EXIF GPS metadata.
+
+This script assumes that the images are locally available and will be uploaded into OMERO together with their GPS metadata in one step.
+
+For each image in the configured local folder, the script:
+
+1. Reads EXIF GPS metadata from the local image file using ExifTool.
+2. Skips images without latitude or longitude.
+3. Imports the image into the configured OMERO Dataset using the OMERO CLI.
+4. Uses the newly created OMERO Image ID.
+5. Creates a geolocation MapAnnotation on that Image.
+6. Adds an OpenStreetMap link for the coordinates.
+7. Optionally adds a `geo_omero` link if `geo_map_base_url` is configured.
+
+### Annotation keys
+
+The script creates the following key-value pairs:
+
+| Key | Description |
+|-----|-------------|
+| `latitude` | Latitude in decimal degrees |
+| `longitude` | Longitude in decimal degrees |
+| `altitude` | Altitude from EXIF GPS metadata, or `NA` if unavailable |
+| `osm_url` | OpenStreetMap link for the coordinates |
+| `source` | Set to `EXIF GPS` |
+| `source_file` | Original image filename |
+| `geo_omero` | Optional link to a custom local geolocation page |
+
+The script expects a `config.yaml` file in the current working directory.
+
+Example:
+
+```yaml
+omero:
+  host: localhost
+  port: 4064
+  username: omero_username
+  password: "add_your_password_here"
+  secure: true
+  group_id: 0
+  group_name: testgroup
+  dataset_id: 100
+
+images:
+  folder: ./photos
+
+annotations:
+  namespace: openmicroscopy.org/omero/client/mapAnnotation/geolocation
+  
+pages:
+  geo_map_base_url: http://localhost:8000
+  output_dir: /var/www/ome-geo-map
+  omero_web_base_url: http://localhost:4080
+```
+
+### config.yalm:  `omero` section
+
+The OMERO credential are defined here, also the destination where the imported images will be stored.
+The user is expected to know the ID of the Dataset before running the script.
+
+| Parameter | Description |
+|-----------|-------------|
+| `host` | OMERO server hostname or IP address. |
+| `port` | OMERO server port (typically `4064`). |
+| `username` | OMERO username. |
+| `password` | OMERO password. |
+| `secure` | Use a secure connection (`true` is recommended). |
+| `group_id` | OMERO group used by the BlitzGateway session for creating annotations. |
+| `group_name` | OMERO group used by the OMERO CLI import command. |
+| `dataset_id` | Dataset where imported images will be stored. |
+
+
+### config.yalm: `images`
+
+This section specifies the folder containing the images to import.
+
+```yaml
+images:
+  folder: <path_to_photos_directory>
+```
+The images are expected to have GPS metadata, those images that do not have latitude and longitude metadata are ignored.
+
+### config.yalm: `annotations`
+
+This section defines how the geolocation MapAnnotations created by the scripts are identified inside OMERO. Using a dedicated namespace makes it easy to distinguish geolocation annotations from other OMERO metadata.
+
+```yaml
+annotations:
+  namespace: openmicroscopy.org/omero/client/mapAnnotation/geolocation
+```
+
+### config.yalm: `pages` (optional)
+
+This section is only required when generating HTML pages with `create_geo_map_pages.py`.
+
+```yaml
+pages:
+  output_dir: /var/www/ome-geo-map
+  omero_web_base_url: http://localhost:4080
+  geo_map_base_url: http://localhost:8000
+```
+
+`output_dir` is the local directory where the generated HTML pages will be written.
+
+One folder is created for each OMERO Image:
+
+```text
+/var/www/ome-geo-map/
+├── 313/
+│   └── index.html
+├── 314/
+│   └── index.html
+└── ...
+```
+
+`omero_web_base_url`
+
+Base URL of the OMERO.web server.
+
+It is used by `create_geo_map_pages.py` to generate links from each map page back to the corresponding OMERO Image, including the image thumbnail and the **Open in OMERO** link.
+
+Example:
+
+```text
+http://localhost:4080/webclient/img_detail/313/
+```
+
+`geo_map_base_url` (optional)
+
+Public base URL where the generated HTML pages will be served.
+
+If this value is configured, `upload_geolocated_images.py` adds an additional MapAnnotation key named `geo_omero`, allowing users to open the corresponding map page directly from OMERO.
+
+Example:
+
+```text
+geo_omero
+http://localhost:8000/313/
+```
+
+
+ If it is commented out,  `upload_geolocated_images.py` still imports images and creates geolocation MapAnnotations, and the optional `geo_omero` key is omitted from the MapAnnotation.
 
 ---
 
 
 Future work includes:
 
-- additional GPS logger formats
+- additional GPS logger format
