@@ -16,8 +16,7 @@ This script is intended for the OMERO.web scripts "Export to csv" and "Import fr
 The script does not connect to OMERO. It only reads and writes CSV
 files and extracts EXIF metadata from local image files.
 
-The script expects a config.yaml file by default, but another config file can be
-provided with --config.
+The script expects a config.yaml file in the current working directory.
 """
 
 import argparse
@@ -26,6 +25,8 @@ import subprocess
 from pathlib import Path
 
 import yaml
+
+from create_geo_map_pages import CONFIG
 
 
 # File types that this script will consider when matching CSV rows to local
@@ -211,18 +212,13 @@ def main():
         default="geodata_Image-KeyValue_filled.csv",
         help="Output CSV ready for OMERO Import from CSV",
     )
-    parser.add_argument(
-        "-c",
-        "--config",
-        default="config.yaml",
-        help="Path to config.yaml",
-    )
-
+    
     args = parser.parse_args()
 
-    config = yaml.safe_load(open(args.config, encoding="utf-8"))
-    image_folder = Path(config["images"]["folder"])
-    annotations = config["annotations"]
+    CONFIG = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+
+    image_folder = Path(CONFIG["images"]["folder"])
+    pages = CONFIG.get("pages", {})
 
     if not image_folder.exists():
         raise RuntimeError(f"Image folder does not exist: {image_folder}")
@@ -251,7 +247,7 @@ def main():
     #
     # If not configured, the CSV is still filled with latitude/longitude and
     # OpenStreetMap information, but no geo_omero column is added.
-    geo_map_base_url = annotations.get("geo_map_base_url", "").strip()
+    geo_map_base_url = pages.get("geo_map_base_url", "").strip()
 
     required_columns = [
         "latitude",
