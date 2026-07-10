@@ -221,6 +221,60 @@ Typical use case:
 - GPS metadata is still available in the original local image files.
 - the user wants to review or edit the CSV before importing annotations into OMERO.
 
+## uploading_with_GPS_file.py
+
+`uploading_with_GPS_file.py` imports local images into OMERO and adds the geolocation MapAnnotations using a separate GPS logging file.
+
+This script is used when the images themselves do not contain GPS metadata, but a camera or GPS logger saved positions in an external `.LOG` file.
+
+For each image in the configured local folder, the script:
+
+1. Reads the image timestamp from EXIF `DateTimeOriginal`.
+2. Imports the image into the configured OMERO Dataset.
+3. Reads GPS fixes from GPS LOG file.
+4. Converts GPS UTC timestamps to local camera time using the LOG header offset.
+5. Finds the nearest GPS fix.
+6. Adds a geolocation MapAnnotation if the time difference is within the configured threshold.
+
+Images are still imported even if no matching GPS fix is found.
+
+This script uses the same `config.yaml` configuration file as the `upload_geolocated_images.py`. Additionally, it 
+needs the location of the GPS LOG file, which it is define in the `gps_log` section of the `config.yaml`.
+
+```yaml
+gps_log:
+  path: "/path/to/your/logfile.LOG"
+  max_time_difference_seconds: 45
+```
+To determine if a given GPS position correspond to a particular image, we have setup a default 45 seconds threshold
+ because the GPS logger usually records every approximately 30 seconds. This avoids annotating photos taken during long
+ GPS logging gaps.
+
+ Key | Description |
+|-----|-------------|
+| `latitude` | Latitude in decimal degrees obtained from the matched GPS LOG entry |
+| `longitude` | Longitude in decimal degrees obtained from the matched GPS LOG entry |
+| `altitude` | Altitude from the GPS logging file, or `NA` if unavailable |
+| `osm_url` | OpenStreetMap link for the matched coordinates |
+| `source` | Set to `GPS LOG` |
+| `source_file` | Original image filename |
+| `gps_log_file` | GPS logging filename used for timestamp matching |
+| `image_datetime_original` | Image timestamp read from EXIF `DateTimeOriginal` |
+| `matched_gps_local_time` | GPS timestamp converted to the camera's local time using the timezone offset stored in the GPS LOG header |
+| `matched_gps_utc_time` | Original GPS timestamp in UTC from the GPS logging file |
+| `time_difference_seconds` | Absolute time difference (in seconds) between the image timestamp and the matched GPS fix |
+
+
+The first six keys (`latitude`, `longitude`, `altitude`, `osm_url`, `source`, and `source_file`) are identical to those produced by `upload_geolocated_images.py`. 
+The remaining fields document how the GPS coordinates were assigned. They provide a complete record of the matching process, making it possible to verify which GPS fix was selected for each image and how closely it matched the image acquisition time.
+
+Currently tested:
+
+- OM Digital / Olympus `.LOG` files containing NMEA `$GPRMC` and `$GPGGA` records.
+
+The parser is written for NMEA-like text records, so other `.NMEA` or `.TXT` files may work if they contain compatible `$GPRMC` and `$GPGGA` lines, but this has not yet been systematically tested.
+
+
 
 ---
 

@@ -311,7 +311,8 @@ def add_annotation(conn, image_id, image_path, image_dt, gps, log_path, time_dif
         ["time_difference_seconds", str(round(time_diff, 2))],
     ]
 
-    geo_map_base_url = ANNOTATIONS.get("geo_map_base_url", "").strip()
+    PAGES = CONFIG.get("pages", {})
+    geo_map_base_url = PAGES.get("geo_map_base_url", "").strip()
     geo_omero_url = ""
 
     if geo_map_base_url:
